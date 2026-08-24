@@ -36,6 +36,7 @@ class AplicacionPrincipal(QMainWindow):
         self.setStyleSheet(ESTILO_OSCURO)
 
         self.crear_menu()
+        self.crear_cuerpo()
 
     def crear_menu(self):
         barra_menu = self.menuBar()
@@ -51,6 +52,7 @@ class AplicacionPrincipal(QMainWindow):
         barra_menu.addMenu("Ver")
 
         accion_settings = QAction("Settings", self)
+        accion_settings.triggered.connect(self.abrir_settings)
         barra_menu.addAction(accion_settings)
 
         barra_menu.addMenu("Ayuda")
@@ -173,6 +175,59 @@ class VentanaSettings(QDialog):
         self.spn_fuente = QSpinBox()
         self.spn_fuente.setValue(14)
         layout_form.addWidget(self.spn_fuente)
+
+        # Color Menú
+        row_color_menu = QHBoxLayout()
+        row_color_menu.addWidget(QLabel("Color de la barra de menú:"))
+        self.btn_sample_menu = QPushButton(self.color_menu_hex)
+        self.btn_sample_menu.setStyleSheet(f"background-color: {self.color_menu_hex}; border: 1px solid #555;")
+        self.btn_sample_menu.clicked.connect(self.seleccionar_color_menu)
+        row_color_menu.addWidget(self.btn_sample_menu)
+        layout_form.addLayout(row_color_menu)
+
+        # Color Letra
+        row_color_letra = QHBoxLayout()
+        row_color_letra.addWidget(QLabel("Color de letra:"))
+        self.btn_sample_letra = QPushButton(self.color_letra_hex)
+        self.btn_sample_letra.setStyleSheet(
+            f"background-color: {self.color_letra_hex}; color: #000; border: 1px solid #555;")
+        self.btn_sample_letra.clicked.connect(self.seleccionar_color_letra)
+        row_color_letra.addWidget(self.btn_sample_letra)
+        layout_form.addLayout(row_color_letra)
+
+        # Selector Foto
+        row_foto = QHBoxLayout()
+        btn_foto = QPushButton("Cambiar foto...")
+        btn_foto.clicked.connect(self.seleccionar_foto)
+        self.lbl_ruta_foto = QLabel("Sin foto seleccionada")
+        self.lbl_ruta_foto.setStyleSheet("color: #888; font-size: 10pt;")
+        row_foto.addWidget(btn_foto)
+        row_foto.addWidget(self.lbl_ruta_foto)
+        layout_form.addLayout(row_foto)
+
+        layout_principal.addWidget(panel_lateral, 1)
+        layout_principal.addLayout(layout_form, 2)
+
+    def seleccionar_color_menu(self):
+        color = QColorDialog.getColor()
+        if color.isValid():
+            self.color_menu_hex = color.name()
+            self.btn_sample_menu.setText(self.color_menu_hex)
+            self.btn_sample_menu.setStyleSheet(f"background-color: {self.color_menu_hex};")
+
+    def seleccionar_color_letra(self):
+        color = QColorDialog.getColor()
+        if color.isValid():
+            self.color_letra_hex = color.name()
+            self.btn_sample_letra.setText(self.color_letra_hex)
+            self.btn_sample_letra.setStyleSheet(f"background-color: {self.color_letra_hex}; color: #000;")
+
+    def seleccionar_foto(self):
+        ruta, _ = QFileDialog.getOpenFileName(self, "Seleccionar imagen", "",
+                                              "Archivos de imagen (*.png *.jpg *.jpeg)")
+        if ruta:
+            self.lbl_ruta_foto.setText(ruta.split("/")[-1])
+
 
 
 app = QApplication(sys.argv)
