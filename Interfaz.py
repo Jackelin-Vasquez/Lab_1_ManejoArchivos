@@ -3,6 +3,7 @@ from PyQt6.QtWidgets import QApplication, QMainWindow, QWidget, QHBoxLayout, QVB
 from PyQt6.QtGui import QAction, QFont
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QLineEdit, QComboBox, QSpinBox
+from PyQt6.QtWidgets import QColorDialog, QFileDialog, QMessageBox
 
 ESTILO_OSCURO = """
     QWidget {
@@ -113,63 +114,66 @@ class AplicacionPrincipal(QMainWindow):
         self.setCentralWidget(widget_central)
 
     def abrir_settings(self):
-        pass
+        ventana = VentanaSettings(self)
+        ventana.exec()
 
-    class VentanaSettings(QDialog):
-        def __init__(self, parent=None):
-            super().__init__(parent)
-            self.setWindowTitle("Settings")
-            self.setFixedSize(650, 420)
-            self.setStyleSheet(ESTILO_OSCURO)
+class VentanaSettings(QDialog):
+    def __init__(self, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle("Settings")
+        self.setFixedSize(650, 420)
+        self.setStyleSheet(ESTILO_OSCURO)
 
-            self.init_ui()
+        self.color_menu_hex = "#2B2D31"
+        self.color_letra_hex = "#EDEDED"
+        self.ruta_foto = ""
 
-        def init_ui(self):
-            layout_principal = QHBoxLayout(self)
+        self.init_ui()
 
-            # Panel lateral de categorías
-            panel_lateral = QFrame()
-            panel_lateral.setStyleSheet("background-color: #1A1A1E; border-radius: 8px;")
-            layout_lateral = QVBoxLayout(panel_lateral)
+    def init_ui(self):
+        layout_principal = QHBoxLayout(self)
 
-            btn_general = QPushButton("⚙  General")
-            btn_general.setStyleSheet("background-color: #6C5CE7; color: white; text-align: left; font-weight: bold;")
+        # Panel lateral de categorías
+        panel_lateral = QFrame()
+        panel_lateral.setStyleSheet("background-color: #1A1A1E; border-radius: 8px;")
+        layout_lateral = QVBoxLayout(panel_lateral)
 
-            layout_lateral.addWidget(btn_general)
-            layout_lateral.addWidget(QPushButton("Apariencia"))
-            layout_lateral.addWidget(QPushButton("Colores"))
-            layout_lateral.addWidget(QPushButton("Cuenta"))
-            layout_lateral.addWidget(QPushButton("Avanzado"))
-            layout_lateral.addStretch()
+        btn_general = QPushButton("⚙  General")
+        btn_general.setStyleSheet("background-color: #6C5CE7; color: white; text-align: left; font-weight: bold;")
 
-            # Formulario de ajustes
-            layout_form = QVBoxLayout()
+        layout_lateral.addWidget(btn_general)
+        layout_lateral.addWidget(QPushButton("Apariencia"))
+        layout_lateral.addWidget(QPushButton("Colores"))
+        layout_lateral.addWidget(QPushButton("Cuenta"))
+        layout_lateral.addWidget(QPushButton("Avanzado"))
+        layout_lateral.addStretch()
 
-            lbl_titulo = QLabel("Configuración General")
-            lbl_titulo.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
-            layout_form.addWidget(lbl_titulo)
+        # Formulario de ajustes
+        layout_form = QVBoxLayout()
 
-            layout_form.addWidget(QLabel("Nombre de usuario:"))
-            self.txt_usuario = QLineEdit("María González")
-            layout_form.addWidget(self.txt_usuario)
+        lbl_titulo = QLabel("Configuración General")
+        lbl_titulo.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+        layout_form.addWidget(lbl_titulo)
 
-            layout_form.addWidget(QLabel("Tema de interfaz:"))
-            self.cmb_tema = QComboBox()
-            self.cmb_tema.addItems(["Oscuro", "Claro"])
-            layout_form.addWidget(self.cmb_tema)
+        layout_form.addWidget(QLabel("Nombre de usuario:"))
+        self.txt_usuario = QLineEdit("María González")
+        layout_form.addWidget(self.txt_usuario)
 
-            layout_form.addWidget(QLabel("Idioma:"))
-            self.cmb_idioma = QComboBox()
-            self.cmb_idioma.addItems(["es / es-ES (Español)", "en / en-US (English)"])
-            layout_form.addWidget(self.cmb_idioma)
+        layout_form.addWidget(QLabel("Tema de interfaz:"))
+        self.cmb_tema = QComboBox()
+        self.cmb_tema.addItems(["Oscuro", "Claro"])
+        layout_form.addWidget(self.cmb_tema)
 
-            layout_form.addWidget(QLabel("Tamaño de fuente:"))
-            self.spn_fuente = QSpinBox()
-            self.spn_fuente.setValue(14)
-            layout_form.addWidget(self.spn_fuente)
+        layout_form.addWidget(QLabel("Idioma:"))
+        self.cmb_idioma = QComboBox()
+        self.cmb_idioma.addItems(["es / es-ES (Español)", "en / en-US (English)"])
+        layout_form.addWidget(self.cmb_idioma)
 
-            layout_principal.addWidget(panel_lateral, 1)
-            layout_principal.addLayout(layout_form, 2)
+        layout_form.addWidget(QLabel("Tamaño de fuente:"))
+        self.spn_fuente = QSpinBox()
+        self.spn_fuente.setValue(14)
+        layout_form.addWidget(self.spn_fuente)
+
 
 app = QApplication(sys.argv)
 ventana = AplicacionPrincipal()
