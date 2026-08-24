@@ -115,6 +115,62 @@ class AplicacionPrincipal(QMainWindow):
     def abrir_settings(self):
         pass
 
+    class VentanaSettings(QDialog):
+        def __init__(self, parent=None):
+            super().__init__(parent)
+            self.setWindowTitle("Settings")
+            self.setFixedSize(650, 420)
+            self.setStyleSheet(ESTILO_OSCURO)
+
+            self.init_ui()
+
+        def init_ui(self):
+            layout_principal = QHBoxLayout(self)
+
+            # Panel lateral de categorías
+            panel_lateral = QFrame()
+            panel_lateral.setStyleSheet("background-color: #1A1A1E; border-radius: 8px;")
+            layout_lateral = QVBoxLayout(panel_lateral)
+
+            btn_general = QPushButton("⚙  General")
+            btn_general.setStyleSheet("background-color: #6C5CE7; color: white; text-align: left; font-weight: bold;")
+
+            layout_lateral.addWidget(btn_general)
+            layout_lateral.addWidget(QPushButton("Apariencia"))
+            layout_lateral.addWidget(QPushButton("Colores"))
+            layout_lateral.addWidget(QPushButton("Cuenta"))
+            layout_lateral.addWidget(QPushButton("Avanzado"))
+            layout_lateral.addStretch()
+
+            # Formulario de ajustes
+            layout_form = QVBoxLayout()
+
+            lbl_titulo = QLabel("Configuración General")
+            lbl_titulo.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
+            layout_form.addWidget(lbl_titulo)
+
+            layout_form.addWidget(QLabel("Nombre de usuario:"))
+            self.txt_usuario = QLineEdit("María González")
+            layout_form.addWidget(self.txt_usuario)
+
+            layout_form.addWidget(QLabel("Tema de interfaz:"))
+            self.cmb_tema = QComboBox()
+            self.cmb_tema.addItems(["Oscuro", "Claro"])
+            layout_form.addWidget(self.cmb_tema)
+
+            layout_form.addWidget(QLabel("Idioma:"))
+            self.cmb_idioma = QComboBox()
+            self.cmb_idioma.addItems(["es / es-ES (Español)", "en / en-US (English)"])
+            layout_form.addWidget(self.cmb_idioma)
+
+            layout_form.addWidget(QLabel("Tamaño de fuente:"))
+            self.spn_fuente = QSpinBox()
+            self.spn_fuente.setValue(14)
+            layout_form.addWidget(self.spn_fuente)
+
+            layout_principal.addWidget(panel_lateral, 1)
+            layout_principal.addLayout(layout_form, 2)
+
 app = QApplication(sys.argv)
 ventana = AplicacionPrincipal()
 ventana.show()
