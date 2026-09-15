@@ -21,20 +21,47 @@ class ManejadorArchivo:
     def cargar_configuracion():
         if not os.path.exists(ARCHIVO_CONFIG): #Revisaos si existe el archvio en la carp
             print("Archivo no encontrado. Se cargara la información predertminada.")
-            return CONFIG_PREDETERMINADA.copy()
+            return CONFIG_PREDETERMINADA.copy(), "Archivo no encontrado"
 
         try:
             with open(ARCHIVO_CONFIG, "r", encoding="utf-8") as archivo:
                 datos = json.load(archivo)
 
                 # Checamos que vengan todos los campos por si alguien borró una clave a mano >:(
-                for clave in CONFIG_PREDETERMINADA:
-                    if clave not in datos:
-                        raise ValueError(f"Falta el campo {clave} en el archivo.")
-                return datos
-        except (json.JSONDecodeError, ValueError, PermissionError) as error:
-            print(f"ADVERTENCIA: El archivo está corrupto ({error}). Usando defaults.")
-            return CONFIG_PREDETERMINADA.copy()
+                if not isinstance(datos, dict):
+                    raise ValueError("El contenido del archivo no es un objeto válido.")
+
+                # Validar que tamano_fuente
+                if "tamano_fuente" in datos:
+
+                    if not isinstance(datos["tamano_fuente"], int):
+                        raise ValueError(
+                            "El tamaño de fuente debe ser un número entero."
+                        )
+
+                    if datos["tamano_fuente"] < 8 or datos["tamano_fuente"] > 40:
+                        raise ValueError(
+                            "El tamaño de fuente debe estar entre 8 y 40."
+                        )
+
+                # Rellenar cualquier clave faltante
+                config_completa = CONFIG_PREDETERMINADA.copy()
+                config_completa.update(datos)
+                return (config_completa,
+                    "Configuración cargada correctamente.",
+                )
+
+        #Archivo corrupto / formato inválido
+        except (json.JSONDecodeError, ValueError) as error:
+            print(f"ADVERTENCIA: Archivo corrupto ({error}). Usando defaults.")
+            return (CONFIG_PREDETERMINADA.copy(),f"Archivo corrupto: {str(error)}",
+            )
+
+        #Sin permisos de lectura
+        except PermissionError:
+            print("ADVERTENCIA: Sin permisos para leer el archivo.")
+            return (CONFIG_PREDETERMINADA.copy(),"Error: Sin permisos de lectura.",
+            )
 
     @staticmethod
     def guardar_configuracion(datos):
@@ -66,8 +93,8 @@ class ManejadorArchivo:
         finally:
             # Si ocurrió un error antes del reemplazo,
             # eliminamos el archivo temporal restante.
-            if os.path.exists(ARCHIVO_TEMPORAL):
-                os.remove(ARCHIVO_TEMPORAL)
-
-        # Retorno único al final del método
-        return exito, mensaje mira esta bien esto?
+            try:
+                if os.path.exists(ARCHIVO_TEMPORAL):
+                    os.remove(ARCHIVO_TEMPORAL)
+            except OSError:
+                pass
