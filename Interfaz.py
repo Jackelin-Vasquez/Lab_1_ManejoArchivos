@@ -5,265 +5,922 @@ from PyQt6.QtWidgets import QColorDialog, QFileDialog, QMessageBox
 from PyQt6.QtGui import QAction, QFont
 from PyQt6.QtCore import Qt
 
-# Estilo global oscuro/morado (QSS)
-ESTILO_OSCURO = """
-    QWidget {
-        background-color: #121214;
-        color: #EDEDED;
-        font-family: 'Segoe UI', sans-serif;
-    }
-    QMenuBar {
-        background-color: #1A1A1E;
-        color: #EDEDED;
-    }
-    QMenuBar::item:selected {
-        background-color: #6C5CE7;
-    }
-    QMenu {
-        background-color: #1A1A1E;
-        color: #EDEDED;
-        border: 1px solid #2D2D35;
-    }
-    QMenu::item:selected {
-        background-color: #6C5CE7;
-    }
-    QLineEdit, QComboBox, QSpinBox {
-        background-color: #1A1A1E;
-        border: 1px solid #2D2D35;
-        border-radius: 6px;
-        padding: 6px;
-        color: #EDEDED;
-    }
-    QPushButton {
-        background-color: #2D2D35;
-        border-radius: 6px;
-        padding: 8px 14px;
-        color: #EDEDED;
-    }
-    QPushButton:hover {
-        background-color: #3D3D48;
-    }
-"""
+
+from PyQt6.QtWidgets import (
+    QFormLayout,
+    QStackedWidget,
+)
+
+from PyQt6.QtGui import  QColor, QPixmap
 
 
-# 1. Aplicación Principal primero (tu orden)
-class AplicacionPrincipal(QMainWindow):
-    def __init__(self):
-        super().__init__()
-        self.setWindowTitle("Gestión de Configuración de Usuario")
-        self.setGeometry(100, 100, 700, 450)
-        self.setStyleSheet(ESTILO_OSCURO)
-
-        self.crear_menu()
-        self.crear_cuerpo()
-
-    def crear_menu(self):
-        barra_menu = self.menuBar()
-
-        # Menús requeridos (Simulados)
-        menu_archivo = barra_menu.addMenu("Archivo")
-        menu_archivo.addAction("Nuevo\tCtrl+N")
-        menu_archivo.addAction("Abrir\tCtrl+O")
-        menu_archivo.addAction("Guardar\tCtrl+S")
-        menu_archivo.addSeparator()
-        menu_archivo.addAction("Salir")
-
-        barra_menu.addMenu("Edición")
-        barra_menu.addMenu("Ver")
-
-        # Opción Settings Funcional
-        accion_settings = QAction("Settings", self)
-        accion_settings.triggered.connect(self.abrir_settings)
-        barra_menu.addAction(accion_settings)
-
-        barra_menu.addMenu("Ayuda")
-
-    def crear_cuerpo(self):
-        widget_central = QWidget()
-        layout_central = QHBoxLayout(widget_central)
-
-        # Lateral con bienvenida
-        panel_izq = QFrame()
-        panel_izq.setStyleSheet("background-color: #1A1A1E; border-radius: 8px;")
-        layout_izq = QVBoxLayout(panel_izq)
-
-        lbl_bienvenida = QLabel("¡Bienvenido!")
-        lbl_bienvenida.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
-        lbl_bienvenida.setStyleSheet("color: #6C5CE7;")
-        lbl_bienvenida.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        lbl_sub = QLabel("Gestiona tu configuración\ndesde Settings.")
-        lbl_sub.setStyleSheet("color: #888;")
-        lbl_sub.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        layout_izq.addStretch()
-        layout_izq.addWidget(lbl_bienvenida)
-        layout_izq.addWidget(lbl_sub)
-        layout_izq.addStretch()
-
-        # Panel derecho con bienvenida visual
-        layout_der = QVBoxLayout()
-        layout_der.setAlignment(Qt.AlignmentFlag.AlignCenter)
-
-        lbl_titulo_main = QLabel("Gestión de Configuración de Usuario")
-        lbl_titulo_main.setFont(QFont("Segoe UI", 16, QFont.Weight.Bold))
-
-        lbl_desc = QLabel("Personaliza tu experiencia y guarda tu configuración de forma segura.")
-        lbl_desc.setStyleSheet("color: #888;")
-
-        btn_open_settings = QPushButton("Abrir Settings")
-        btn_open_settings.setStyleSheet(
-            "background-color: #6C5CE7; color: white; font-weight: bold; padding: 10px 20px;")
-        btn_open_settings.clicked.connect(self.abrir_settings)
-
-        layout_der.addWidget(lbl_titulo_main)
-        layout_der.addWidget(lbl_desc)
-        layout_der.addSpacing(15)
-        layout_der.addWidget(btn_open_settings)
-
-        layout_central.addWidget(panel_izq, 1)
-        layout_central.addLayout(layout_der, 2)
-
-        self.setCentralWidget(widget_central)
-
-    def abrir_settings(self):
-        ventana = VentanaSettings(self)
-        ventana.exec()
-
-
-# 2. Ventana Settings después (sin sangría a la izquierda)
+# VENTANA DE SETTINGS
 class VentanaSettings(QDialog):
+
     def __init__(self, parent=None):
         super().__init__(parent)
+
         self.setWindowTitle("Settings")
-        self.setFixedSize(650, 420)
-        self.setStyleSheet(ESTILO_OSCURO)
+        self.setMinimumSize(800, 550)
 
-        self.color_menu_hex = "#2B2D31"
-        self.color_letra_hex = "#EDEDED"
-        self.ruta_foto = ""
+        self.crear_interfaz()
+        self.aplicar_estilo()
 
-        self.init_ui()
+    # INTERFAZ
 
-    def init_ui(self):
-        layout_principal = QHBoxLayout(self)
+    def crear_interfaz(self):
+
+        layout_principal = QHBoxLayout()
+        self.setLayout(layout_principal)
 
         # 1. Panel Lateral Izquierdo
-        panel_lateral = QFrame()
-        panel_lateral.setStyleSheet("background-color: #1A1A1E; border-radius: 8px;")
-        layout_lateral = QVBoxLayout(panel_lateral)
+        panel_lateral = QWidget()
+        panel_lateral.setFixedWidth(200)
 
-        btn_general = QPushButton("General")
-        btn_general.setStyleSheet("background-color: #6C5CE7; color: white; text-align: left; font-weight: bold;")
+        layout_lateral = QVBoxLayout()
+        panel_lateral.setLayout(layout_lateral)
 
-        layout_lateral.addWidget(btn_general)
-        layout_lateral.addWidget(QPushButton("Apariencia"))
-        layout_lateral.addWidget(QPushButton("Colores"))
-        layout_lateral.addWidget(QPushButton("Cuenta"))
-        layout_lateral.addWidget(QPushButton("Avanzado"))
+        titulo = QLabel("⚙  Settings")
+        titulo.setObjectName("tituloSettings")
+
+        layout_lateral.addWidget(titulo)
+
+        # Botones de navegación
+        self.btn_general = QPushButton("⚙   General")
+        self.btn_apariencia = QPushButton("◈   Apariencia")
+        self.btn_colores = QPushButton("●   Colores")
+        self.btn_cuenta = QPushButton("♙   Cuenta")
+
+        self.btn_general.setObjectName("botonActivo")
+
+        layout_lateral.addWidget(self.btn_general)
+        layout_lateral.addWidget(self.btn_apariencia)
+        layout_lateral.addWidget(self.btn_colores)
+        layout_lateral.addWidget(self.btn_cuenta)
+
         layout_lateral.addStretch()
 
-        # 2. Formulario Principal (Derecha)
-        layout_form = QVBoxLayout()
+        layout_principal.addWidget(panel_lateral)
 
-        lbl_titulo = QLabel("Configuración General")
-        lbl_titulo.setFont(QFont("Segoe UI", 14, QFont.Weight.Bold))
-        layout_form.addWidget(lbl_titulo)
 
-        # Campos
-        layout_form.addWidget(QLabel("Nombre de usuario:"))
-        self.txt_usuario = QLineEdit("María González")
-        layout_form.addWidget(self.txt_usuario)
+        # CONTENIDO
+        self.paginas = QStackedWidget()
 
-        layout_form.addWidget(QLabel("Tema de interfaz:"))
-        self.cmb_tema = QComboBox()
-        self.cmb_tema.addItems(["Oscuro", "Claro"])
-        layout_form.addWidget(self.cmb_tema)
+        self.crear_pagina_general()
+        self.crear_pagina_apariencia()
+        self.crear_pagina_colores()
+        self.crear_pagina_cuenta()
 
-        layout_form.addWidget(QLabel("Idioma:"))
-        self.cmb_idioma = QComboBox()
-        self.cmb_idioma.addItems(["es / es-ES (Español)", "en / en-US (English)"])
-        layout_form.addWidget(self.cmb_idioma)
+        layout_principal.addWidget(self.paginas)
 
-        layout_form.addWidget(QLabel("Tamaño de fuente:"))
-        self.spn_fuente = QSpinBox()
-        self.spn_fuente.setValue(14)
-        layout_form.addWidget(self.spn_fuente)
+        # Conectar botones
+        self.btn_general.clicked.connect(
+            lambda: self.paginas.setCurrentIndex(0)
+        )
 
-        # Selector Color Menú
-        row_color_menu = QHBoxLayout()
-        row_color_menu.addWidget(QLabel("Color de la barra de menú:"))
-        self.btn_sample_menu = QPushButton(self.color_menu_hex)
-        self.btn_sample_menu.setStyleSheet(f"background-color: {self.color_menu_hex}; border: 1px solid #555;")
-        self.btn_sample_menu.clicked.connect(self.seleccionar_color_menu)
-        row_color_menu.addWidget(self.btn_sample_menu)
-        layout_form.addLayout(row_color_menu)
+        self.btn_apariencia.clicked.connect(
+            lambda: self.paginas.setCurrentIndex(1)
+        )
 
-        # Selector Color Letra
-        row_color_letra = QHBoxLayout()
-        row_color_letra.addWidget(QLabel("Color de letra:"))
-        self.btn_sample_letra = QPushButton(self.color_letra_hex)
-        self.btn_sample_letra.setStyleSheet(
-            f"background-color: {self.color_letra_hex}; color: #000; border: 1px solid #555;")
-        self.btn_sample_letra.clicked.connect(self.seleccionar_color_letra)
-        row_color_letra.addWidget(self.btn_sample_letra)
-        layout_form.addLayout(row_color_letra)
+        self.btn_colores.clicked.connect(
+            lambda: self.paginas.setCurrentIndex(2)
+        )
 
-        # Foto de perfil
-        row_foto = QHBoxLayout()
-        btn_foto = QPushButton("Cambiar foto...")
-        btn_foto.clicked.connect(self.seleccionar_foto)
-        self.lbl_ruta_foto = QLabel("Sin foto seleccionada")
-        self.lbl_ruta_foto.setStyleSheet("color: #888; font-size: 10pt;")
-        row_foto.addWidget(btn_foto)
-        row_foto.addWidget(self.lbl_ruta_foto)
-        layout_form.addLayout(row_foto)
+        self.btn_cuenta.clicked.connect(
+            lambda: self.paginas.setCurrentIndex(3)
+        )
 
-        # Botones inferiores
-        layout_botones = QHBoxLayout()
-        layout_botones.addStretch()
+
+    # PÁGINA GENERAL
+
+    def crear_pagina_general(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout()
+        pagina.setLayout(layout)
+
+        titulo = QLabel("Configuración General")
+        titulo.setObjectName("tituloPrincipal")
+
+        layout.addWidget(titulo)
+
+        descripcion = QLabel(
+            "Configura los datos principales de tu aplicación."
+        )
+
+        descripcion.setObjectName("descripcion")
+
+        layout.addWidget(descripcion)
+
+        formulario = QFormLayout()
+
+        # Nombre de usuario
+        self.nombre_usuario = QLineEdit()
+        self.nombre_usuario.setPlaceholderText(
+            "Ingrese su nombre de usuario"
+        )
+
+        formulario.addRow(
+            "Nombre de usuario:",
+            self.nombre_usuario
+        )
+
+        # Idioma
+        self.idioma = QComboBox()
+
+        self.idioma.addItems([
+            "Español (es-ES)",
+            "English (en-US)"
+        ])
+
+        formulario.addRow(
+            "Idioma:",
+            self.idioma
+        )
+
+        # Tamaño
+        self.tamano_fuente = QSpinBox()
+
+        self.tamano_fuente.setMinimum(8)
+        self.tamano_fuente.setMaximum(40)
+        self.tamano_fuente.setValue(12)
+
+        formulario.addRow(
+            "Tamaño de fuente:",
+            self.tamano_fuente
+        )
+
+        layout.addLayout(formulario)
+
+        layout.addStretch()
+
+        # Botones
+        botones = QHBoxLayout()
+
+        botones.addStretch()
 
         btn_cancelar = QPushButton("Cancelar")
-        btn_cancelar.clicked.connect(self.reject)
 
-        btn_guardar = QPushButton("Guardar cambios")
-        btn_guardar.setStyleSheet("background-color: #6C5CE7; color: white; font-weight: bold;")
-        btn_guardar.clicked.connect(self.guardar_simulado)
+        btn_guardar = QPushButton(
+            "💾  Guardar cambios"
+        )
 
-        layout_botones.addWidget(btn_cancelar)
-        layout_botones.addWidget(btn_guardar)
+        btn_guardar.setObjectName("botonGuardar")
 
-        layout_form.addLayout(layout_botones)
+        botones.addWidget(btn_cancelar)
+        botones.addWidget(btn_guardar)
 
-        # Integración al Layout Principal
-        layout_principal.addWidget(panel_lateral, 1)
-        layout_principal.addLayout(layout_form, 2)
+        layout.addLayout(botones)
+
+        btn_cancelar.clicked.connect(
+            self.reject
+        )
+
+        self.paginas.addWidget(pagina)
+
+    # PÁGINA APARIENCIA
+
+    def crear_pagina_apariencia(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout()
+        pagina.setLayout(layout)
+
+        titulo = QLabel("Apariencia")
+        titulo.setObjectName("tituloPrincipal")
+
+        layout.addWidget(titulo)
+
+        descripcion = QLabel(
+            "Selecciona el tema que deseas utilizar."
+        )
+
+        descripcion.setObjectName("descripcion")
+
+        layout.addWidget(descripcion)
+
+        formulario = QFormLayout()
+
+        # Tema
+        self.tema = QComboBox()
+
+        self.tema.addItems([
+            "Claro",
+            "Oscuro"
+        ])
+
+        formulario.addRow(
+            "Tema de interfaz:",
+            self.tema
+        )
+
+        layout.addLayout(formulario)
+
+        # Vista previa
+        titulo_preview = QLabel("Vista previa")
+        titulo_preview.setObjectName("subtitulo")
+
+        layout.addWidget(titulo_preview)
+
+        preview = QWidget()
+        preview.setObjectName("preview")
+
+        preview_layout = QVBoxLayout()
+        preview.setLayout(preview_layout)
+
+        texto_preview = QLabel(
+            "Así se verá tu interfaz"
+        )
+
+        texto_preview.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        preview_layout.addWidget(
+            texto_preview
+        )
+
+        boton_preview = QPushButton(
+            "Botón de ejemplo"
+        )
+
+        preview_layout.addWidget(
+            boton_preview
+        )
+
+        layout.addWidget(preview)
+
+        layout.addStretch()
+
+        self.paginas.addWidget(pagina)
+
+    # PÁGINA COLORES
+
+    def crear_pagina_colores(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout()
+        pagina.setLayout(layout)
+
+        titulo = QLabel("Colores")
+        titulo.setObjectName("tituloPrincipal")
+
+        layout.addWidget(titulo)
+
+        descripcion = QLabel(
+            "Personaliza los colores utilizados por la aplicación."
+        )
+
+        descripcion.setObjectName("descripcion")
+
+        layout.addWidget(descripcion)
+
+        formulario = QFormLayout()
+
+
+        # COLOR DEL MENÚ
+
+        self.color_menu = "#FFFFFF"
+
+        self.btn_color_menu = QPushButton(
+            self.color_menu
+        )
+
+        self.btn_color_menu.clicked.connect(
+            self.seleccionar_color_menu
+        )
+
+        formulario.addRow(
+            "Color de la barra de menú:",
+            self.btn_color_menu
+        )
+
+        # COLOR DE LETRA
+
+        self.color_letra = "#000000"
+
+        self.btn_color_letra = QPushButton(
+            self.color_letra
+        )
+
+        self.btn_color_letra.clicked.connect(
+            self.seleccionar_color_letra
+        )
+
+        formulario.addRow(
+            "Color de letra:",
+            self.btn_color_letra
+        )
+
+        layout.addLayout(formulario)
+
+        layout.addStretch()
+
+        self.paginas.addWidget(pagina)
+
+    # PÁGINA CUENTA
+
+    def crear_pagina_cuenta(self):
+
+        pagina = QWidget()
+        layout = QVBoxLayout()
+        pagina.setLayout(layout)
+
+        titulo = QLabel("Cuenta")
+        titulo.setObjectName("tituloPrincipal")
+
+        layout.addWidget(titulo)
+
+        descripcion = QLabel(
+            "Personaliza tu información de perfil."
+        )
+
+        descripcion.setObjectName("descripcion")
+
+        layout.addWidget(descripcion)
+
+        # FOTO
+        self.foto_perfil = QLabel("👤")
+
+        self.foto_perfil.setObjectName(
+            "fotoPerfil"
+        )
+
+        self.foto_perfil.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        self.foto_perfil.setFixedSize(
+            120,
+            120
+        )
+
+        layout.addWidget(
+            self.foto_perfil,
+            alignment=Qt.AlignmentFlag.AlignCenter
+        )
+
+        self.btn_cambiar_foto = QPushButton(
+            "Cambiar foto"
+        )
+
+        self.btn_cambiar_foto.clicked.connect(
+            self.seleccionar_foto
+        )
+
+        layout.addWidget(
+            self.btn_cambiar_foto,
+            alignment=Qt.AlignmentFlag.AlignCenter
+        )
+
+        layout.addStretch()
+
+        self.paginas.addWidget(pagina)
+
+    # Selector Color Menú
 
     def seleccionar_color_menu(self):
-        color = QColorDialog.getColor()
+
+        color = QColorDialog.getColor(
+            QColor(self.color_menu),
+            self,
+            "Seleccionar color de menú"
+        )
+
         if color.isValid():
-            self.color_menu_hex = color.name()
-            self.btn_sample_menu.setText(self.color_menu_hex)
-            self.btn_sample_menu.setStyleSheet(f"background-color: {self.color_menu_hex};")
+
+            self.color_menu = color.name()
+
+            self.btn_color_menu.setText(
+                self.color_menu
+            )
+
+    # Selector Color Letra
 
     def seleccionar_color_letra(self):
-        color = QColorDialog.getColor()
+
+        color = QColorDialog.getColor(
+            QColor(self.color_letra),
+            self,
+            "Seleccionar color de letra"
+        )
+
         if color.isValid():
-            self.color_letra_hex = color.name()
-            self.btn_sample_letra.setText(self.color_letra_hex)
-            self.btn_sample_letra.setStyleSheet(f"background-color: {self.color_letra_hex}; color: #000;")
+
+            self.color_letra = color.name()
+
+            self.btn_color_letra.setText(
+                self.color_letra
+            )
+
+    # SELECTOR DE FOTO
 
     def seleccionar_foto(self):
-        ruta, _ = QFileDialog.getOpenFileName(self, "Seleccionar imagen", "", "Archivos de imagen (*.png *.jpg *.jpeg)")
+
+        ruta, _ = QFileDialog.getOpenFileName(
+            self,
+            "Seleccionar foto de perfil",
+            "",
+            "Imágenes (*.png *.jpg *.jpeg *.bmp)"
+        )
+
         if ruta:
-            self.ruta_foto = ruta
-            self.lbl_ruta_foto.setText(ruta.split("/")[-1])
 
-    def guardar_simulado(self):
-        QMessageBox.information(self, "Éxito", "Configuración guardada correctamente.")
-        self.accept()
+            pixmap = QPixmap(ruta)
 
-app = QApplication(sys.argv)
-ventana = AplicacionPrincipal()
-ventana.show()
-sys.exit(app.exec())
+            pixmap = pixmap.scaled(
+                100,
+                100,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            )
+
+            self.foto_perfil.setPixmap(
+                pixmap
+            )
+
+    # ESTILO
+
+    def aplicar_estilo(self):
+
+        self.setStyleSheet("""
+
+            QDialog {
+                background-color: #15171C;
+            }
+
+            QLabel {
+                color: #EDEDED;
+                font-size: 14px;
+            }
+
+            #tituloSettings {
+                font-size: 21px;
+                font-weight: bold;
+                padding: 12px;
+            }
+
+            #tituloPrincipal {
+                font-size: 27px;
+                font-weight: bold;
+                padding-top: 10px;
+                padding-bottom: 5px;
+            }
+
+            #subtitulo {
+                font-size: 18px;
+                font-weight: bold;
+                margin-top: 15px;
+            }
+
+            #descripcion {
+                color: #A5A5A5;
+                font-size: 14px;
+                padding-bottom: 20px;
+            }
+
+            QPushButton {
+                background-color: #20232A;
+                color: #EDEDED;
+                border: 1px solid #3A3D46;
+                border-radius: 7px;
+                padding: 10px;
+                font-size: 14px;
+            }
+
+            QPushButton:hover {
+                background-color: #343740;
+            }
+
+            #botonActivo {
+                background-color: #7048A8;
+                border: none;
+                font-weight: bold;
+            }
+
+            #botonGuardar {
+                background-color: #7048A8;
+                border: none;
+                color: white;
+                font-weight: bold;
+                padding: 12px 20px;
+            }
+
+            #botonGuardar:hover {
+                background-color: #8359BB;
+            }
+
+            QLineEdit,
+            QComboBox,
+            QSpinBox {
+                background-color: #20232A;
+                color: #EDEDED;
+                border: 1px solid #444750;
+                border-radius: 5px;
+                padding: 9px;
+            }
+
+            QComboBox QAbstractItemView {
+                background-color: #20232A;
+                color: #EDEDED;
+                selection-background-color: #7048A8;
+            }
+
+            #preview {
+                background-color: #20232A;
+                border: 1px solid #3A3D46;
+                border-radius: 10px;
+                padding: 20px;
+            }
+
+            #fotoPerfil {
+                background-color: #7048A8;
+                border-radius: 60px;
+                font-size: 55px;
+            }
+        """)
+
+# VENTANA PRINCIPAL
+
+class VentanaPrincipal(QMainWindow):
+
+    def __init__(self):
+
+        super().__init__()
+
+        self.setWindowTitle(
+            "Gestión de Configuración de Usuario"
+        )
+
+        self.setMinimumSize(
+            1000,
+            650
+        )
+
+        self.crear_menu()
+        self.crear_interfaz()
+        self.aplicar_estilo()
+
+    # MENÚ SUPERIOR
+    def crear_menu(self):
+
+        barra = self.menuBar()
+
+        # ----------------------------------------------------
+        # ARCHIVO
+        # ----------------------------------------------------
+
+        archivo = barra.addMenu("Archivo")
+
+        nuevo = QAction("Nuevo", self)
+        abrir = QAction("Abrir", self)
+        guardar = QAction("Guardar", self)
+        archivo.addAction(nuevo)
+        archivo.addAction(abrir)
+        archivo.addAction(guardar)
+
+        archivo.addSeparator()
+
+        cerrar = QAction("Cerrar", self)
+        salir = QAction("Salir", self)
+
+        archivo.addAction(cerrar)
+        archivo.addAction(salir)
+
+        salir.triggered.connect(
+            self.close
+        )
+
+        # EDICIÓN
+        edicion = barra.addMenu("Edición")
+
+        edicion.addAction(
+            QAction("Deshacer", self)
+        )
+
+        edicion.addAction(
+            QAction("Rehacer", self)
+        )
+
+        # ----------------------------------------------------
+        # VER
+        # ----------------------------------------------------
+
+        ver = barra.addMenu("Ver")
+
+        ver.addAction(
+            QAction("Pantalla principal", self)
+        )
+
+        ver.addAction(
+            QAction("Vista de configuración", self)
+        )
+
+
+        # AJUSTES
+        settings = barra.addMenu("Settings")
+
+        abrir_settings = QAction(
+            "Abrir Settings",
+            self
+        )
+
+        settings.addAction(
+            abrir_settings
+        )
+
+        abrir_settings.triggered.connect(
+            self.abrir_settings
+        )
+
+        # ----------------------------------------------------
+        # AYUDA
+        # ----------------------------------------------------
+
+        ayuda = barra.addMenu("Ayuda")
+
+        ayuda.addAction(
+            QAction("Acerca de", self)
+        )
+
+    # INTERFAZ PRINCIPAL
+
+    def crear_interfaz(self):
+
+        central = QWidget()
+
+        layout = QHBoxLayout()
+        central.setLayout(layout)
+
+        # ----------------------------------------------------
+        # PANEL IZQUIERDO
+        # ----------------------------------------------------
+
+        panel_izquierdo = QWidget()
+        panel_izquierdo.setFixedWidth(270)
+
+        layout_izquierdo = QVBoxLayout()
+        panel_izquierdo.setLayout(
+            layout_izquierdo
+        )
+
+        # Foto
+        foto = QLabel("👤")
+
+        foto.setObjectName(
+            "fotoPrincipal"
+        )
+
+        foto.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        foto.setFixedSize(
+            120,
+            120
+        )
+
+        layout_izquierdo.addWidget(
+            foto,
+            alignment=Qt.AlignmentFlag.AlignCenter
+        )
+
+        # Bienvenida
+        bienvenida = QLabel(
+            "¡Bienvenido!"
+        )
+
+        bienvenida.setObjectName(
+            "bienvenida"
+        )
+
+        bienvenida.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        layout_izquierdo.addWidget(
+            bienvenida
+        )
+
+        descripcion = QLabel(
+            "Gestiona tu configuración\ndesde Settings."
+        )
+
+        descripcion.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        descripcion.setObjectName(
+            "descripcion"
+        )
+
+        layout_izquierdo.addWidget(
+            descripcion
+        )
+
+        layout_izquierdo.addStretch()
+
+        layout.addWidget(
+            panel_izquierdo
+        )
+
+        # ----------------------------------------------------
+        # PANEL CENTRAL
+        # ----------------------------------------------------
+
+        panel_central = QWidget()
+
+        layout_central = QVBoxLayout()
+        panel_central.setLayout(
+            layout_central
+        )
+
+        layout_central.addStretch()
+
+        # Icono
+        icono = QLabel("⚙")
+
+        icono.setObjectName(
+            "icono"
+        )
+
+        icono.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        layout_central.addWidget(
+            icono
+        )
+
+        # Título
+        titulo = QLabel(
+            "Gestión de Configuración de Usuario"
+        )
+
+        titulo.setObjectName(
+            "titulo"
+        )
+
+        titulo.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        layout_central.addWidget(
+            titulo
+        )
+
+        # Texto
+        texto = QLabel(
+            "Personaliza tu experiencia y guarda tu\n"
+            "configuración de forma segura."
+        )
+
+        texto.setObjectName(
+            "texto"
+        )
+
+        texto.setAlignment(
+            Qt.AlignmentFlag.AlignCenter
+        )
+
+        layout_central.addWidget(
+            texto
+        )
+
+        # Botón
+        boton_settings = QPushButton(
+            "⚙   Abrir Settings"
+        )
+
+        boton_settings.setObjectName(
+            "botonPrincipal"
+        )
+
+        boton_settings.clicked.connect(
+            self.abrir_settings
+        )
+
+        layout_central.addWidget(
+            boton_settings,
+            alignment=Qt.AlignmentFlag.AlignCenter
+        )
+
+        layout_central.addStretch()
+
+        layout.addWidget(
+            panel_central
+        )
+
+        self.setCentralWidget(
+            central
+        )
+
+    # ========================================================
+    # SETTINGS
+    # ========================================================
+
+    def abrir_settings(self):
+
+        ventana = VentanaSettings(self)
+
+        ventana.exec()
+
+    # ========================================================
+    # ESTILO
+    # ========================================================
+
+    def aplicar_estilo(self):
+
+        self.setStyleSheet("""
+
+            QMainWindow {
+                background-color: #15171C;
+            }
+
+            QMenuBar {
+                background-color: #2B2D31;
+                color: #EDEDED;
+                padding: 6px;
+                font-size: 14px;
+            }
+
+            QMenuBar::item:selected {
+                background-color: #7048A8;
+            }
+
+            QMenu {
+                background-color: #20232A;
+                color: #EDEDED;
+                border: 1px solid #3A3D46;
+            }
+
+            QMenu::item:selected {
+                background-color: #7048A8;
+            }
+
+            QLabel {
+                color: #EDEDED;
+            }
+
+            #bienvenida {
+                color: #A978E0;
+                font-size: 24px;
+                font-weight: bold;
+            }
+
+            #fotoPrincipal {
+                background-color: #7048A8;
+                border-radius: 60px;
+                font-size: 55px;
+            }
+
+            #icono {
+                color: #A978E0;
+                font-size: 90px;
+            }
+
+            #titulo {
+                font-size: 29px;
+                font-weight: bold;
+            }
+
+            #texto {
+                color: #AAAAAA;
+                font-size: 15px;
+            }
+
+            #botonPrincipal {
+                background-color: #7048A8;
+                color: white;
+                border: none;
+                border-radius: 8px;
+                padding: 13px 25px;
+                font-size: 15px;
+                font-weight: bold;
+            }
+
+            #botonPrincipal:hover {
+                background-color: #8359BB;
+            }
+        """)
+
+
+# ============================================================
+# EJECUTAR
+# ============================================================
+
+def main():
+
+    app = QApplication(sys.argv)
+
+    ventana = VentanaPrincipal()
+
+    ventana.show()
+
+    sys.exit(
+        app.exec()
+    )
+
+
+if __name__ == "__main__":
+    main()
